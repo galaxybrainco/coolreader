@@ -2,6 +2,11 @@ import json
 from email import message_from_string
 from email.policy import SMTPUTF8
 
+import boto3
+
+from django.conf import settings
+
+
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import DetailView
@@ -13,10 +18,20 @@ from .models import Email
 def receive(request):
     body = request.body.decode("utf8")
     body = json.loads(body.replace("\n", ""))
+    from pprint import pprint
+
     if body.get("Type") == "Notification":
         message = body.get("Message")
         message = json.loads(message)
-        content = message["content"]
+        s3 = boto3.client("s3")
+
+        file_name = message["receipt"]["action"]["objectKey"]
+
+        s3.download_file(settings.AWS_STORAGE_BUCKET_NAME, file_name, file_name)
+
+        with open(file_name) as email_file:
+            content = email_file.read()
+
         msg = message_from_string(content, policy=SMTPUTF8)
         text_content = msg.get_body(preferencelist=("plain"))
         html_content = msg.get_body(preferencelist=("html", "plain"))
