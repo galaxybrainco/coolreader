@@ -1,0 +1,16 @@
+module.exports = {
+    plugins: [
+        "react-hot-loader/babel",
+        "@babel/plugin-proposal-optional-chaining",
+    ],
+    presets: [
+        [
+            "@babel/preset-env",
+            {
+                useBuiltIns: "usage",
+                corejs: 3,
+            },
+        ],
+        "@babel/preset-react",
+    ],
+}

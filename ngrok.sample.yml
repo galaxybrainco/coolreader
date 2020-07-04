@@ -1,0 +1,13 @@
+authtoken:
+console_ui: false
+tunnels:
+  django:
+    addr: 8001
+    bind_tls: both
+    proto: http
+    subdomain:
+  webpack:
+    addr: 8080
+    bind_tls: both
+    proto: http
+    subdomain:

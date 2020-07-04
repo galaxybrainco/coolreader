@@ -131,3 +131,4 @@ dmypy.json
 ngrok.yml
 node_modules
 .env
+.tmp/
