@@ -37,6 +37,31 @@ AWS_ACCESS_KEY_ID = get_env_variable("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = get_env_variable("AWS_SECRET_ACCESS_KEY")
 AWS_S3_REGION_NAME = "us-west-2"
 
+# Twilio API credentials
+TWILIO_ACCOUNT_SID = get_env_variable("TWILIO_ACCOUNT_SID")
+TWILIO_AUTH_TOKEN = get_env_variable("TWILIO_AUTH_TOKEN")
+
+# Twilio number
+TWILIO_NUMBER = get_env_variable("TWILIO_NUMBER")
+
+# STRIPE_SECRET_KEY = get_env_variable("STRIPE_SECRET_KEY")
+# STRIPE_PUBLIC_KEY = get_env_variable("STRIPE_PUBLIC_KEY")
+# STRIPE_WEBHOOK_SECRET = get_env_variable("STRIPE_WEBHOOK_SECRET")
+
+EMAIL_HOST = "smtp.mailgun.org"
+EMAIL_HOST_USER = "hello@mg.hellocaller.app"
+EMAIL_HOST_PASSWORD = get_env_variable("EMAIL_HOST_PASSWORD")
+EMAIL_USE_TLS = True
+EMAIL_PORT = 587
+STAGEDOOR_LOGIN_REDIRECT = "/"
+STAGEDOOR_DEFAULT_FROM_EMAIL = "Cool Reader <hello@coolreader.app>"
+STAGEDOOR_SUPPORT_EMAIL = "hello@galaxybrain.co"
+STAGEDOOR_SITE_NAME = "Cool Reader"
+LOGOUT_REDIRECT_URL = "/"
+
+LOGIN_URL = "/login"
+
+
 ALLOWED_HOSTS = [
     ".localhost",
     ".ngrok.io",
@@ -52,6 +77,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
     "emails",
 ]
 
@@ -108,6 +134,20 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",},
 ]
+
+REST_FRAMEWORK = {
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 50,
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework.authentication.SessionAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
+    ),
+    "TEST_REQUEST_RENDERER_CLASSES": [
+        "rest_framework.renderers.MultiPartRenderer",
+        "rest_framework.renderers.JSONRenderer",
+        "rest_framework.renderers.TemplateHTMLRenderer",
+    ],
+}
 
 
 # Internationalization

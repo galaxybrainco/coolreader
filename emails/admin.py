@@ -1,10 +1,10 @@
 from django.contrib import admin
 
-from .models import Email
+from .models import EmailMessage, EmailAddress
 
 
-@admin.register(Email)
-class EmailAdmin(admin.ModelAdmin):
+@admin.register(EmailMessage)
+class EmailMessageAdmin(admin.ModelAdmin):
     list_display = (
         "uuid",
         "subject",
@@ -12,3 +12,9 @@ class EmailAdmin(admin.ModelAdmin):
         "created",
         "updated",
     )
+
+
+@admin.register(EmailAddress)
+class EmailAddressAdmin(admin.ModelAdmin):
+    list_display = ("uuid", "code", "user", "created", "updated")
+
