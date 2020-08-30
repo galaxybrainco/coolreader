@@ -8,7 +8,7 @@ class EmailAddress(models.Model):
     uuid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False,)
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
-    code = models.CharField(max_length=100, blank=True)
+    code = models.CharField(max_length=100, blank=True, unique=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.CASCADE
     )
@@ -38,4 +38,15 @@ class EmailMessage(models.Model):
     receiving_address = models.ForeignKey(
         EmailAddress, blank=True, null=True, on_delete=models.CASCADE
     )
+
+
+class IncomingWebhook(models.Model):
+    uuid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False,)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    confirmation_url = models.URLField(blank=True)
+    topic_arn = models.CharField(blank=True, max_length=255)
+
+    class Meta:
+        db_table = "incoming_webhooks"
 
