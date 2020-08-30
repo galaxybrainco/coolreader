@@ -13,7 +13,7 @@ from rest_framework import generics
 
 from coolreader.views import CoolReaderAPIMixin
 
-from .models import EmailMessage, EmailAddress
+from .models import EmailMessage, EmailAddress, IncomingWebhook
 from .serializers import EmailMessageSerializer
 
 
@@ -21,6 +21,11 @@ from .serializers import EmailMessageSerializer
 def receive(request):
     body = request.body.decode("utf8")
     body = json.loads(body.replace("\n", ""))
+
+    if body.get("Type") == "SubscriptionConfirmation":
+        webhook_confirmation = IncomingWebhook.objects.create(
+            confirmation_url=body.get("SubscribeURL"), topic_arn=body.get("TopicArn")
+        )
 
     if body.get("Type") == "Notification":
         message = body.get("Message")
