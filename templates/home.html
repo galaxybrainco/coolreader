@@ -1,0 +1,4 @@
+<h1>Emails, here.</h1>
+{% for email in results %}
+<h2 class="strong"><a href="/email/{{email.uuid}}">{{ email.subject }}</a></h2>
+{% endfor %}

@@ -1,0 +1,37 @@
+name: Run tests
+
+on: [push]
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v1
+    - name: Set up Python 3.7
+      uses: actions/setup-python@v1
+      with:
+        python-version: 3.7
+    - name: Install py dependencies
+      run: |
+        python -m pip install --upgrade pipenv
+        pipenv install --skip-lock
+    - name: Run pytest
+      run: |
+        pipenv run pip install coverage
+        pipenv run coverage run -m pytest
+        pipenv run coverage xml --include='./*'
+    # - name: Set up Node
+    #   uses: actions/setup-node@v1
+    #   with:
+    #     node-version: '13'
+    # - name: Install node dependencies
+    #   run: npm install
+    # - name: Run jest
+    #   run: npm test
+    # - name: Upload coverage to Codecov
+    #   uses: codecov/codecov-action@v1
+    #   with:
+    #     token: ${{ secrets.CODECOV_TOKEN }}
+    #     file: ./coverage.xml
