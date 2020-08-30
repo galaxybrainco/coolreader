@@ -1,11 +1,15 @@
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 
-from emails.views import receive, EmailDetailView, HomeView
+from emails.views import EmailDetailView, HomeView, receive
+
+from .views import LoginView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("incoming", receive),
+    path("auth/", include("stagedoor.urls", namespace="stagedoor")),
     path("email/<uuid:uuid>", EmailDetailView.as_view()),
+    path("incoming", receive),
+    path("login", LoginView.as_view(), name="login"),
     path("", HomeView.as_view()),
 ]
