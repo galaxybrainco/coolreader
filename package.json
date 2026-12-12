@@ -4,7 +4,7 @@
     "description": "It's a reader, but cool",
     "dependencies": {
         "@babel/runtime": "^7.9.2",
-        "axios": "^0.19.2",
+        "axios": "^0.36.0",
         "axios-case-converter": "^0.6.0-beta.1",
         "balloon-css": "^1.0.4",
         "copy-to-clipboard": "^3.3.1",
