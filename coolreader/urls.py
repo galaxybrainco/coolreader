@@ -6,6 +6,7 @@ from emails.views import (
     EmailHTMLView,
     EmailListView,
     EmailReadToggle,
+    HealthView,
     LoginView,
     receive,
 )
@@ -17,6 +18,7 @@ urlpatterns = [
     path("email/<uuid:uuid>/html", EmailHTMLView.as_view(), name="email-html"),
     path("email/<uuid:uuid>/read", EmailReadToggle.as_view(), name="email-read-toggle"),
     path("incoming", receive, name="email-incoming"),
+    path("healthz", HealthView.as_view(), name="healthz"),
     path("login", LoginView.as_view(), name="login"),
     path("", EmailListView.as_view(), name="home"),
 ]

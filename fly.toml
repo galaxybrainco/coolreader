@@ -1,0 +1,39 @@
+app = "coolreader"
+primary_region = "ord"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  release_command = "/app/.venv/bin/python manage.py sync_static_to_bunny"
+
+[env]
+  DJANGO_SETTINGS_MODULE = "coolreader.prod_settings"
+  DEBUG = "False"
+  ALLOWED_HOSTS = "coolreader.fly.dev"
+  CSRF_TRUSTED_ORIGINS = "https://coolreader.fly.dev"
+  DATABASE_URL = "sqlite:////data/coolreader.db"
+
+[[mounts]]
+  source = "coolreader_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "5s"
+
+[[vm]]
+  memory = "1gb"
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 1024

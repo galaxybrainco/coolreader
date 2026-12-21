@@ -85,6 +85,53 @@ All settings are environment-driven; see `.env.sample`. Notable variables:
 Attachments in the webhook payload are currently ignored; `TextBody` / `HtmlBody`
 are stored.
 
+## Deployment
+
+Fly.io (org `galaxy-brain`), three environments:
+
+| Environment | Fly app | Trigger |
+| --- | --- | --- |
+| Preview | `coolreader-pr-<number>` | A maintainer adds the `preview` label to a PR; removing the label or closing the PR destroys the app |
+| Staging | `coolreader-staging` | Push to `master`, or manual `Deploy Staging` dispatch |
+| Production | `coolreader` | Manual `Deploy Production` dispatch with typed confirmation |
+
+The image is built from `Dockerfile`. Staging and production keep SQLite on the
+`/data` volume; previews use ephemeral SQLite under `/tmp`, so preview data resets
+on each deploy. Fly health-checks `/healthz`.
+
+### One-time setup
+
+1. Add the repository secret `FLY_ORG_API_TOKEN` (the galaxy-brain org token).
+2. GitHub environments already exist: `preview`, `staging`, `production`.
+   Staging and production only allow `master`. This repo's plan does not support
+   required-reviewer rules, so preview approval is the `preview` label (only users
+   with write access can add it).
+3. Set Fly secrets on each app:
+
+   ```sh
+   fly-org secrets set --app coolreader-staging \
+     SECRET_KEY=... \
+     POSTMARK_WEBHOOK_USERNAME=... \
+     POSTMARK_WEBHOOK_PASSWORD=... \
+     BUNNY_STORAGE_ZONE=... \
+     BUNNY_STORAGE_API_KEY=... \
+     BUNNY_CDN_HOSTNAME=...
+
+   # repeat with --app coolreader for production
+   ```
+
+4. `BUNNY_CDN_HOSTNAME` sets the public static URL; the Fly `release_command` runs
+   `sync_static_to_bunny` on every deploy. If Bunny is not configured it is skipped.
+5. Point Postmark's inbound webhook at each environment:
+   - staging: `https://coolreader-staging.fly.dev/incoming`
+   - production: `https://coolreader.fly.dev/incoming`
+
+   Use the same Basic auth credentials as the Fly secrets.
+
+Staging and preview use the console email backend, so magic-link URLs appear in
+`fly-org logs --app <app>`. Production uses SMTP via `EMAIL_HOST`,
+`EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, and `DEFAULT_FROM_EMAIL`.
+
 ## Conventions
 
 - No JavaScript build step. Add behavior with HTMX attributes or small Alpine
