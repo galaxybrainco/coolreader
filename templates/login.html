@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Login{% endblock %}
+{% block title %}Log in · Cool Reader{% endblock %}
 
 {% block content %}
-<div class="grid">
+<div class="login">
+    <h1>Log in or sign up</h1>
+    <div class="messages-inline">
+        {% for message in messages %}
+        <div class="message">{{ message }}</div>
+        {% endfor %}
+    </div>
     {% include "login_form.html" %}
 </div>
 {% endblock %}

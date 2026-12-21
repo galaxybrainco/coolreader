@@ -1,60 +1,43 @@
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="utf-8">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
-    <title>Cool Reader</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="{% static "fonts.css" %}" />
-    {% if debug %}
-    <link rel="stylesheet" href="{{ webpack_asset_url }}main.css" />
-    {% else %}
-    <link rel="stylesheet" href="{% static "main.css" %}" />
-    {% endif %}
+    <title>{% block title %}Cool Reader{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'main.css' %}">
+    <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+    <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
 </head>
 
-<body>
-    <header role="banner" class="site-header mb-double">
-        <div class="grid gutter py-one flex space-between flex-align-center">
-            <nav>
-                <div id="hud-root"></div>
-                {% if user.is_authenticated %}
-                <a class="button button-secondary button-small" href="/auth/logout">Log out</a>
-                {% else %}
-                <a class="button button-primary button-small" href="/login">Log in</a>
-                {% endif %}
-            </nav>
-        </div>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+    <header class="site-header">
+        <a class="brand" href="{% url 'home' %}">Cool Reader</a>
+        <nav class="site-nav">
+            {% if user.is_authenticated %}
+            <span class="who">{{ user.get_username }}</span>
+            <a href="{% url 'stagedoor:logout' %}">Log out</a>
+            {% else %}
+            <a href="{% url 'login' %}">Log in</a>
+            {% endif %}
+        </nav>
     </header>
-    <main>
-        <div class="grid">
-            {% block content %}{% endblock content %}
-            <div class="max" id="main-root"></div>
-        </div>
-    </main>
-    <div class="modal-wrapper" id="modal-root"></div>
-    <footer class="site-footer mt-quad py-double font-alpha" role="contentinfo">
-        <div class="grid gutter flex space-between">
-            <div class="column">
-                &copy; <a href="https://galaxybrain.co">Galaxy Brain</a>
-            </div>
-            <nav class="column site-footer-links text-right context-mh-half">
-                <a href="mailto:hello@galaxybrain.co">Contact</a>
-                <a href="/tos">Terms</a>
-                <a href="/privacy">Privacy</a>
-            </nav>
-        </div>
-    </footer>
-    {% block scripts %}
-    {% endblock %}
-    {% if debug %}
-    <script type="text/javascript" src="{{ webpack_asset_url }}main.js"></script>
-    {% else %}
-    <script type="text/javascript" src="{% static "main.js" %}"></script>
+
+    {% if messages %}
+    <div class="messages">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    </div>
     {% endif %}
+
+    <main class="layout">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
 </body>
 
 </html>

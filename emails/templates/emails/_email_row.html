@@ -1,0 +1,15 @@
+<li id="email-{{ email.uuid }}" class="email-row {% if not email.is_read %}unread{% endif %}"
+    {% if oob_row %}hx-swap-oob="outerHTML"{% endif %}>
+    <a class="email-link" href="{% url 'email-detail' email.uuid %}"
+       hx-get="{% url 'email-detail' email.uuid %}" hx-target="#reader"
+       hx-swap="innerHTML" hx-push-url="true">
+        <span class="sender">{{ email.sender|default:"(unknown sender)" }}</span>
+        <span class="subject">{{ email.subject|default:"(no subject)" }}</span>
+        <span class="date">{{ email.created|date:"M j, H:i" }}</span>
+    </a>
+    <button class="read-toggle" type="button"
+            hx-post="{% url 'email-read-toggle' email.uuid %}"
+            hx-target="closest li" hx-swap="outerHTML">
+        {% if email.is_read %}Mark unread{% else %}Mark read{% endif %}
+    </button>
+</li>

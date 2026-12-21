@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Inbox · Cool Reader{% endblock %}
+
+{% block content %}
+<div class="inbox">
+    <section class="inbox-list">
+        <form class="search" method="get" action="{% url 'home' %}"
+              hx-get="{% url 'home' %}" hx-target="#email-list" hx-swap="outerHTML"
+              hx-push-url="true">
+            <input type="search" name="q" value="{{ q }}" placeholder="Search mail"
+                   autocomplete="off" aria-label="Search mail"
+                   hx-get="{% url 'home' %}" hx-target="#email-list" hx-swap="outerHTML"
+                   hx-push-url="true"
+                   hx-trigger="keyup changed delay:300ms, search">
+        </form>
+        {% include "emails/_email_list.html" %}
+    </section>
+
+    <section class="reader" id="reader">
+        <div class="empty">Select a message to read it.</div>
+    </section>
+</div>
+{% endblock %}

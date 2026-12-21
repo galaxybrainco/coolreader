@@ -1,74 +1,74 @@
 import os
+from pathlib import Path
+
+import dj_database_url
 from dotenv import load_dotenv
 
-import warnings
-
-from django.contrib.messages import constants as messages
-from django.core.exceptions import ImproperlyConfigured
-
-# Build paths inside the project like this: os.path.join(BASE_DIR, ...)
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-load_dotenv(os.path.join(BASE_DIR, ".env"))
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 
 
-def get_env_variable(var_name):
-    """ Get the environment variable or return exception """
-    try:
-        return os.environ[var_name]
-    except KeyError:
-        error_msg = "Set the %s env variable" % var_name
-        if DEBUG:
-            warnings.warn(error_msg)
-        else:
-            raise ImproperlyConfigured(error_msg)
+def env(name, default=None):
+    return os.environ.get(name, default)
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
+def env_bool(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "4ma$a!9rb12dwudw_k05xc#*z0ae&t_4)x_gkf*1ii8bo4k8^k"
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-AWS_STORAGE_BUCKET_NAME = get_env_variable("AWS_BUCKET_NAME")
-AWS_ACCESS_KEY_ID = get_env_variable("AWS_ACCESS_KEY_ID")
-AWS_SECRET_ACCESS_KEY = get_env_variable("AWS_SECRET_ACCESS_KEY")
-AWS_S3_REGION_NAME = "us-west-2"
-
-# Twilio API credentials
-TWILIO_ACCOUNT_SID = get_env_variable("TWILIO_ACCOUNT_SID")
-TWILIO_AUTH_TOKEN = get_env_variable("TWILIO_AUTH_TOKEN")
-
-# Twilio number
-TWILIO_NUMBER = get_env_variable("TWILIO_NUMBER")
-
-# STRIPE_SECRET_KEY = get_env_variable("STRIPE_SECRET_KEY")
-# STRIPE_PUBLIC_KEY = get_env_variable("STRIPE_PUBLIC_KEY")
-# STRIPE_WEBHOOK_SECRET = get_env_variable("STRIPE_WEBHOOK_SECRET")
-
-EMAIL_HOST = "smtp.mailgun.org"
-EMAIL_HOST_USER = "hello@mg.hellocaller.app"
-EMAIL_HOST_PASSWORD = get_env_variable("EMAIL_HOST_PASSWORD")
-EMAIL_USE_TLS = True
-EMAIL_PORT = 587
-STAGEDOOR_LOGIN_REDIRECT = "/"
-STAGEDOOR_DEFAULT_FROM_EMAIL = "Cool Reader <hello@coolreader.app>"
-STAGEDOOR_SUPPORT_EMAIL = "hello@galaxybrain.co"
-STAGEDOOR_SITE_NAME = "Cool Reader"
-LOGOUT_REDIRECT_URL = "/"
-
-LOGIN_URL = "/login"
-
+SECRET_KEY = env("SECRET_KEY", "dev-insecure-coolreader-secret-key")
+DEBUG = env_bool("DEBUG", True)
 
 ALLOWED_HOSTS = [
-    ".localhost",
-    ".ngrok.io",
+    host.strip()
+    for host in env(
+        "ALLOWED_HOSTS", ".localhost,localhost,127.0.0.1,.ngrok.io"
+    ).split(",")
+    if host.strip()
 ]
 
+# Postmark inbound webhook. When both are empty, only DEBUG mode allows requests.
+POSTMARK_WEBHOOK_USERNAME = env("POSTMARK_WEBHOOK_USERNAME", "")
+POSTMARK_WEBHOOK_PASSWORD = env("POSTMARK_WEBHOOK_PASSWORD", "")
 
-# Application definition
+# Bunny Storage/CDN for collected static assets
+BUNNY_STORAGE_ZONE = env("BUNNY_STORAGE_ZONE", "")
+BUNNY_STORAGE_API_KEY = env("BUNNY_STORAGE_API_KEY", "")
+BUNNY_STORAGE_HOST = env("BUNNY_STORAGE_HOST", "storage.bunnycdn.com")
+BUNNY_CDN_HOSTNAME = env("BUNNY_CDN_HOSTNAME", "").strip()
+
+# Twilio (used by stagedoor for SMS login)
+TWILIO_ACCOUNT_SID = env("TWILIO_ACCOUNT_SID", "")
+TWILIO_AUTH_TOKEN = env("TWILIO_AUTH_TOKEN", "")
+TWILIO_NUMBER = env("TWILIO_NUMBER", "")
+
+# Email
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = env("EMAIL_HOST", "smtp.mailgun.org")
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Cool Reader <hello@coolreader.app>")
+
+# stagedoor
+STAGEDOOR_LOGIN_REDIRECT = "/"
+STAGEDOOR_DEFAULT_FROM_EMAIL = DEFAULT_FROM_EMAIL
+STAGEDOOR_SUPPORT_EMAIL = env("STAGEDOOR_SUPPORT_EMAIL", "hello@galaxybrain.co")
+STAGEDOOR_SITE_NAME = "Cool Reader"
+STAGEDOOR_ENABLE_EMAIL_OVERRIDE = env_bool("STAGEDOOR_ENABLE_EMAIL_OVERRIDE", True)
+
+LOGIN_URL = "/login"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -77,13 +77,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "rest_framework",
+    "whitenoise.runserver_nostatic",
     "stagedoor",
     "emails",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -103,7 +104,7 @@ ROOT_URLCONF = "coolreader.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [os.path.join(BASE_DIR, "templates"),],
+        "DIRS": [BASE_DIR / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -118,63 +119,38 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "coolreader.wsgi.application"
 
-
-# Database
-# https://docs.djangoproject.com/en/3.0/ref/settings/#databases
-
 DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
-    }
+    "default": dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+    )
 }
-
-
-# Password validation
-# https://docs.djangoproject.com/en/3.0/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
-REST_FRAMEWORK = {
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 50,
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.TokenAuthentication",
-    ),
-    "TEST_REQUEST_RENDERER_CLASSES": [
-        "rest_framework.renderers.MultiPartRenderer",
-        "rest_framework.renderers.JSONRenderer",
-        "rest_framework.renderers.TemplateHTMLRenderer",
-    ],
-}
-
-
-# Internationalization
-# https://docs.djangoproject.com/en/3.0/topics/i18n/
-
 LANGUAGE_CODE = "en-us"
-
 TIME_ZONE = "UTC"
-
 USE_I18N = True
-
-USE_L10N = True
-
 USE_TZ = True
 
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/3.0/howto/static-files/
+STATIC_URL = (
+    f"https://{BUNNY_CDN_HOSTNAME}/" if BUNNY_CDN_HOSTNAME else "/static/"
+)
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
 
-STATIC_URL = "/static/"
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(
+    env("DATA_UPLOAD_MAX_MEMORY_SIZE", str(25 * 1024 * 1024))
+)
 
 LOGGING = {
     "version": 1,
@@ -183,15 +159,14 @@ LOGGING = {
         "verbose": {
             "format": (
                 "%(asctime)s [%(process)d] [%(levelname)s] "
-                + "filename=%(filename)s lineno=%(lineno)s "
-                + "%(message)s"
+                "filename=%(filename)s lineno=%(lineno)s %(message)s"
             ),
             "datefmt": "%Y-%m-%d %H:%M:%S",
         },
         "simple": {"format": "%(levelname)s %(message)s"},
     },
     "handlers": {
-        "null": {"level": "DEBUG", "class": "logging.NullHandler",},
+        "null": {"level": "DEBUG", "class": "logging.NullHandler"},
         "console": {
             "level": "DEBUG",
             "class": "logging.StreamHandler",
@@ -199,8 +174,7 @@ LOGGING = {
         },
     },
     "loggers": {
-        "testlogger": {"handlers": ["console"], "level": "INFO",},
-        "django": {"handlers": ["console"], "propagate": True,},
-        "django.request": {"handlers": ["console"], "level": "ERROR",},
+        "django": {"handlers": ["console"], "propagate": True},
+        "django.request": {"handlers": ["console"], "level": "ERROR"},
     },
 }

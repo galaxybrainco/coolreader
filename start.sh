@@ -1,4 +1,4 @@
 #! /bin/bash
 
-pipenv run python manage.py migrate
-pipenv run python manage.py runserver 8002
+uv run python manage.py migrate
+uv run python manage.py runserver 8002

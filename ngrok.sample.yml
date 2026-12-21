@@ -6,8 +6,3 @@ tunnels:
     bind_tls: both
     proto: http
     subdomain:
-  webpack:
-    addr: 8080
-    bind_tls: both
-    proto: http
-    subdomain:

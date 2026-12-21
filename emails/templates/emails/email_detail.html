@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block title %}{{ email.subject|default:"Message" }} · Cool Reader{% endblock %}
+
+{% block content %}
+<div class="reader-page">
+    <a class="back" href="{% url 'home' %}">&larr; Inbox</a>
+    {% include "emails/_email_detail.html" %}
+</div>
+{% endblock %}
