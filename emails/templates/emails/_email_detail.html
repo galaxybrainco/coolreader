@@ -1,0 +1,21 @@
+{% if oob_row %}{% include "emails/_email_row.html" with email=email oob_row=True %}{% endif %}
+<article class="email-detail" data-uuid="{{ email.uuid }}">
+    <header class="email-header">
+        <h1>{{ email.subject|default:"(no subject)" }}</h1>
+        <dl class="meta">
+            <div><dt>From</dt><dd>{{ email.sender|default:"(unknown sender)" }}</dd></div>
+            <div><dt>To</dt><dd>{{ email.recipient|default:"(unknown recipient)" }}</dd></div>
+            <div><dt>Received</dt><dd>{{ email.created|date:"M j, Y H:i" }}</dd></div>
+        </dl>
+    </header>
+
+    <iframe class="email-body" title="Message body" sandbox
+            src="{% url 'email-html' email.uuid %}"></iframe>
+
+    {% if email.text_content %}
+    <details class="plain-text">
+        <summary>Plain text</summary>
+        <pre>{{ email.text_content }}</pre>
+    </details>
+    {% endif %}
+</article>

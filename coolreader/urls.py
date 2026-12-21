@@ -1,15 +1,22 @@
 from django.contrib import admin
 from django.urls import include, path
 
-from emails.views import EmailDetailView, HomeView, receive
-
-from .views import LoginView
+from emails.views import (
+    EmailDetailView,
+    EmailHTMLView,
+    EmailListView,
+    EmailReadToggle,
+    LoginView,
+    receive,
+)
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("auth/", include("stagedoor.urls", namespace="stagedoor")),
-    path("email/<uuid:uuid>", EmailDetailView.as_view()),
-    path("incoming", receive),
+    path("email/<uuid:uuid>", EmailDetailView.as_view(), name="email-detail"),
+    path("email/<uuid:uuid>/html", EmailHTMLView.as_view(), name="email-html"),
+    path("email/<uuid:uuid>/read", EmailReadToggle.as_view(), name="email-read-toggle"),
+    path("incoming", receive, name="email-incoming"),
     path("login", LoginView.as_view(), name="login"),
-    path("", HomeView.as_view()),
+    path("", EmailListView.as_view(), name="home"),
 ]

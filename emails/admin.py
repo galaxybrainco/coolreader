@@ -9,6 +9,7 @@ class EmailMessageAdmin(admin.ModelAdmin):
         "uuid",
         "subject",
         "message_id",
+        "is_read",
         "created",
         "updated",
     )

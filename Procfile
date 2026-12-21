@@ -1,1 +1,1 @@
-web: daphne coolreader.asgi:application --port $PORT --bind 0.0.0.0
+web: gunicorn coolreader.wsgi --log-file -

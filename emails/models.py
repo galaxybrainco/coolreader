@@ -32,6 +32,7 @@ class EmailMessage(models.Model):
     message_id = models.CharField(max_length=100, blank=True)
     text_content = models.TextField(blank=True)
     html_content = models.TextField(blank=True)
+    is_read = models.BooleanField(default=False)
     receiving_user = models.ForeignKey(
         settings.AUTH_USER_MODEL, blank=True, null=True, on_delete=models.CASCADE
     )

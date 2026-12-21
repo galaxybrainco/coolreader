@@ -1,0 +1,31 @@
+{% load i18n %}
+<div id="email-list"
+     hx-get="{% url 'home' %}{% if q %}?q={{ q|urlencode }}{% endif %}"
+     hx-target="#email-list" hx-swap="outerHTML"
+     hx-trigger="every 30s [document.visibilityState==='visible']">
+    {% if emails %}
+    <ul class="email-rows">
+        {% for email in emails %}
+        {% include "emails/_email_row.html" %}
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">No mail yet.</p>
+    {% endif %}
+
+    {% if is_paginated %}
+    <nav class="pagination">
+        {% if page_obj.has_previous %}
+        <a href="{% url 'home' %}?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           hx-get="{% url 'home' %}?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           hx-target="#email-list" hx-swap="outerHTML" hx-push-url="true">Newer</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a href="{% url 'home' %}?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           hx-get="{% url 'home' %}?page={{ page_obj.next_page_number }}{% if q %}&q={{ q|urlencode }}{% endif %}"
+           hx-target="#email-list" hx-swap="outerHTML" hx-push-url="true">Older</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+</div>

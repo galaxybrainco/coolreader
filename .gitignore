@@ -132,3 +132,5 @@ ngrok.yml
 node_modules
 .env
 .tmp/
+staticfiles/
+.ruff_cache/
