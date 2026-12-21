@@ -30,14 +30,15 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
-# AWS / SES
-AWS_STORAGE_BUCKET_NAME = env("AWS_BUCKET_NAME", "")
-AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID", "")
-AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY", "")
-AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", "us-west-2")
+# Postmark inbound webhook. When both are empty, only DEBUG mode allows requests.
+POSTMARK_WEBHOOK_USERNAME = env("POSTMARK_WEBHOOK_USERNAME", "")
+POSTMARK_WEBHOOK_PASSWORD = env("POSTMARK_WEBHOOK_PASSWORD", "")
 
-# Shared secret required on the SES/SNS webhook. Empty disables the check in DEBUG.
-SNS_WEBHOOK_SECRET = env("SNS_WEBHOOK_SECRET", "")
+# Bunny Storage/CDN for collected static assets
+BUNNY_STORAGE_ZONE = env("BUNNY_STORAGE_ZONE", "")
+BUNNY_STORAGE_API_KEY = env("BUNNY_STORAGE_API_KEY", "")
+BUNNY_STORAGE_HOST = env("BUNNY_STORAGE_HOST", "storage.bunnycdn.com")
+BUNNY_CDN_HOSTNAME = env("BUNNY_CDN_HOSTNAME", "").strip()
 
 # Twilio (used by stagedoor for SMS login)
 TWILIO_ACCOUNT_SID = env("TWILIO_ACCOUNT_SID", "")
@@ -141,9 +142,15 @@ USE_TZ = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-STATIC_URL = "/static/"
+STATIC_URL = (
+    f"https://{BUNNY_CDN_HOSTNAME}/" if BUNNY_CDN_HOSTNAME else "/static/"
+)
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"] if (BASE_DIR / "static").exists() else []
+
+DATA_UPLOAD_MAX_MEMORY_SIZE = int(
+    env("DATA_UPLOAD_MAX_MEMORY_SIZE", str(25 * 1024 * 1024))
+)
 
 LOGGING = {
     "version": 1,

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import EmailMessage, EmailAddress, IncomingWebhook
+from .models import EmailMessage, EmailAddress
 
 
 @admin.register(EmailMessage)
@@ -18,9 +18,4 @@ class EmailMessageAdmin(admin.ModelAdmin):
 @admin.register(EmailAddress)
 class EmailAddressAdmin(admin.ModelAdmin):
     list_display = ("uuid", "code", "user", "created", "updated")
-
-
-@admin.register(IncomingWebhook)
-class IncomingWebhookAdmin(admin.ModelAdmin):
-    list_display = ("uuid", "confirmation_url", "topic_arn", "created", "updated")
 

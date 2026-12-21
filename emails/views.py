@@ -1,21 +1,20 @@
+import base64
+import hmac
 import json
 import logging
-from email import message_from_string
-from email.policy import SMTPUTF8
-from pathlib import Path
 
-import boto3
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
-from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
 from django.utils.html import escape
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, TemplateView
 
-from .models import EmailAddress, EmailMessage, IncomingWebhook
+from .models import EmailAddress, EmailMessage
 from .sanitize import sanitize_email_html
 
 logger = logging.getLogger(__name__)
@@ -29,70 +28,83 @@ def user_emails(user):
 
 
 def webhook_is_authorized(request):
-    secret = settings.SNS_WEBHOOK_SECRET
-    if not secret:
+    username = settings.POSTMARK_WEBHOOK_USERNAME
+    password = settings.POSTMARK_WEBHOOK_PASSWORD
+    if not username and not password:
         return settings.DEBUG
-    return request.headers.get("X-Webhook-Secret") == secret
-
-
-def store_email(content, message):
-    """Parse a raw MIME message and persist it as an EmailMessage."""
-    parsed = message_from_string(content, policy=SMTPUTF8)
-    email, _ = EmailMessage.objects.get_or_create(
-        message_id=message["mail"]["messageId"]
-    )
-    email.sender = message["mail"]["source"]
-    email.recipient = message["mail"]["destination"][0]
-    email.subject = message["mail"]["commonHeaders"].get("subject", "")
-
-    body = parsed.get_body(preferencelist=("plain",))
-    email.text_content = body.get_content() if body else ""
-
-    html_body = parsed.get_body(preferencelist=("html", "plain"))
-    email.html_content = html_body.get_content() if html_body else ""
-
-    address_code = email.recipient.split("@")[0]
+    header = request.headers.get("Authorization", "")
+    if not header.startswith("Basic "):
+        return False
     try:
-        address = EmailAddress.objects.get(code=address_code)
-    except EmailAddress.DoesNotExist:
-        logger.warning("EmailAddress for %s not found", email.recipient)
-        address = None
+        decoded = base64.b64decode(header[6:]).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    return hmac.compare_digest(decoded, f"{username}:{password}")
+
+
+def recipient_email(payload):
+    """Prefer the clean ToFull address, falling back to raw recipient fields."""
+    for entry in payload.get("ToFull") or []:
+        if entry.get("Email"):
+            return entry["Email"]
+    recipient = payload.get("OriginalRecipient") or payload.get("To", "")
+    if "<" in recipient and ">" in recipient:
+        recipient = recipient[recipient.find("<") + 1 : recipient.find(">")]
+    return recipient.strip()
+
+
+def recipient_code(payload):
+    """Find the local-part address code from a Postmark payload."""
+    recipient = recipient_email(payload)
+    if not recipient or "@" not in recipient:
+        return ""
+    return recipient.split("@", 1)[0].split("+", 1)[0].strip().lower()
+
+
+def store_postmark_email(payload):
+    """Persist a Postmark inbound webhook payload as an EmailMessage."""
+    message_id = payload.get("MessageID")
+    if not message_id:
+        raise ValueError("Postmark payload is missing MessageID")
+
+    recipient = recipient_email(payload)
+    email = EmailMessage.objects.filter(message_id=message_id).first()
+    if email is None:
+        email = EmailMessage(message_id=message_id)
+    email.sender = payload.get("From", "")
+    email.recipient = recipient
+    email.subject = payload.get("Subject", "")
+    email.text_content = payload.get("TextBody", "")
+    email.html_content = payload.get("HtmlBody", "")
+
+    code = recipient_code(payload)
+    address = EmailAddress.objects.filter(code__iexact=code).first() if code else None
+    if address is None:
+        logger.warning("EmailAddress for %s not found", recipient)
 
     email.receiving_address = address
-    if address and address.user_id:
-        email.receiving_user = address.user
+    email.receiving_user = address.user if address and address.user_id else None
     email.save()
     return email
 
 
-def process_notification(message):
-    """Download the SES object and store the email it contains."""
-    s3 = boto3.client("s3")
-    file_name = message["receipt"]["action"]["objectKey"]
-    Path("./.tmp/").mkdir(parents=True, exist_ok=True)
-    local_path = Path(".tmp") / file_name
-    s3.download_file(settings.AWS_STORAGE_BUCKET_NAME, file_name, str(local_path))
-    return store_email(local_path.read_text(), message)
-
-
 @csrf_exempt
+@require_POST
 def receive(request):
     if not webhook_is_authorized(request):
-        return HttpResponseForbidden()
+        response = HttpResponse(status=401)
+        response["WWW-Authenticate"] = 'Basic realm="incoming"'
+        return response
 
     try:
-        body = json.loads(request.body.decode("utf8").replace("\n", ""))
+        payload = json.loads(request.body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
         return HttpResponseBadRequest("Invalid JSON payload")
 
-    if body.get("Type") == "SubscriptionConfirmation":
-        IncomingWebhook.objects.create(
-            confirmation_url=body.get("SubscribeURL", ""),
-            topic_arn=body.get("TopicArn", ""),
-        )
-
-    if body.get("Type") == "Notification":
-        process_notification(json.loads(body.get("Message", "{}")))
+    try:
+        store_postmark_email(payload)
+    except ValueError as exc:
+        return HttpResponseBadRequest(str(exc))
 
     return HttpResponse()
 
