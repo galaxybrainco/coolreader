@@ -66,8 +66,38 @@ STAGEDOOR_SUPPORT_EMAIL = env("STAGEDOOR_SUPPORT_EMAIL", "hello@galaxybrain.co")
 STAGEDOOR_SITE_NAME = "Cool Reader"
 STAGEDOOR_ENABLE_EMAIL_OVERRIDE = env_bool("STAGEDOOR_ENABLE_EMAIL_OVERRIDE", True)
 
+# Pocket ID OIDC for Django admin
+OIDC_RP_CLIENT_ID = env("OIDC_CLIENT_ID", "")
+OIDC_RP_CLIENT_SECRET = env("OIDC_CLIENT_SECRET", "")
+OIDC_RP_SCOPES = "openid email profile groups"
+OIDC_RP_SIGN_ALGO = "RS256"
+OIDC_OP_AUTHORIZATION_ENDPOINT = env(
+    "OIDC_AUTHORIZATION_ENDPOINT", "https://auth.galaxybrain.co/authorize"
+)
+OIDC_OP_TOKEN_ENDPOINT = env(
+    "OIDC_TOKEN_ENDPOINT", "https://auth.galaxybrain.co/api/oidc/token"
+)
+OIDC_OP_USER_ENDPOINT = env(
+    "OIDC_USERINFO_ENDPOINT", "https://auth.galaxybrain.co/api/oidc/userinfo"
+)
+OIDC_OP_JWKS_ENDPOINT = env(
+    "OIDC_JWKS_ENDPOINT", "https://auth.galaxybrain.co/.well-known/jwks.json"
+)
+OIDC_CREATE_USER = True
+OIDC_STORE_ACCESS_TOKEN = False
+OIDC_STORE_ID_TOKEN = False
+OIDC_ADMIN_EMAILS = [
+    email.strip().lower()
+    for email in env("OIDC_ADMIN_EMAILS", "").split(",")
+    if email.strip()
+]
+OIDC_ADMIN_GROUPS = [
+    group.strip() for group in env("OIDC_ADMIN_GROUPS", "").split(",") if group.strip()
+]
+
 LOGIN_URL = "/login"
 LOGIN_REDIRECT_URL = "/"
+LOGIN_REDIRECT_URL_FAILURE = "/login"
 LOGOUT_REDIRECT_URL = "/"
 
 INSTALLED_APPS = [
@@ -78,6 +108,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "whitenoise.runserver_nostatic",
+    "mozilla_django_oidc",
     "stagedoor",
     "emails",
 ]
@@ -89,14 +120,15 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "coolreader.middleware.AdminOIDCMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 AUTHENTICATION_BACKENDS = (
+    "coolreader.oidc.CoolReaderOIDCBackend",
     "stagedoor.backends.EmailTokenBackend",
     "stagedoor.backends.SMSTokenBackend",
-    "django.contrib.auth.backends.ModelBackend",
 )
 
 ROOT_URLCONF = "coolreader.urls"
