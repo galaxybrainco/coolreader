@@ -1,5 +1,5 @@
 app = "coolreader-staging"
-primary_region = "ord"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
@@ -10,7 +10,7 @@ primary_region = "ord"
 [env]
   DJANGO_SETTINGS_MODULE = "coolreader.prod_settings"
   DEBUG = "False"
-  ALLOWED_HOSTS = "coolreader-staging.fly.dev"
+  ALLOWED_HOSTS = "*"
   CSRF_TRUSTED_ORIGINS = "https://coolreader-staging.fly.dev"
   DATABASE_URL = "sqlite:////data/coolreader.db"
   EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

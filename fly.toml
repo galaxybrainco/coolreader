@@ -1,5 +1,5 @@
 app = "coolreader"
-primary_region = "ord"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
@@ -10,7 +10,7 @@ primary_region = "ord"
 [env]
   DJANGO_SETTINGS_MODULE = "coolreader.prod_settings"
   DEBUG = "False"
-  ALLOWED_HOSTS = "coolreader.fly.dev"
+  ALLOWED_HOSTS = "*"
   CSRF_TRUSTED_ORIGINS = "https://coolreader.fly.dev"
   DATABASE_URL = "sqlite:////data/coolreader.db"
 

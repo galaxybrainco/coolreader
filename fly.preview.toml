@@ -1,5 +1,5 @@
 app = "coolreader-preview"
-primary_region = "ord"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
@@ -10,7 +10,7 @@ primary_region = "ord"
 [env]
   DJANGO_SETTINGS_MODULE = "coolreader.prod_settings"
   DEBUG = "False"
-  ALLOWED_HOSTS = ".fly.dev"
+  ALLOWED_HOSTS = "*"
   DATABASE_URL = "sqlite:////tmp/coolreader.db"
   EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
