@@ -91,9 +91,9 @@ Fly.io (org `galaxy-brain`), three environments:
 
 | Environment | Fly app | Trigger |
 | --- | --- | --- |
-| Preview | `coolreader-pr-<number>` | A maintainer adds the `preview` label to a PR; removing the label or closing the PR destroys the app |
+| Preview | `coolreader-pr-<number>` | A PR from this repo; the run pauses for approval in the `preview` environment. Closing the PR destroys the app |
 | Staging | `coolreader-staging` | Push to `master`, or manual `Deploy Staging` dispatch |
-| Production | `coolreader` | Manual `Deploy Production` dispatch with typed confirmation |
+| Production | `coolreader` | Manual `Deploy Production` dispatch, approved in the `production` environment |
 
 The image is built from `Dockerfile`. Staging and production keep SQLite on the
 `/data` volume; previews use ephemeral SQLite under `/tmp`, so preview data resets
@@ -103,9 +103,9 @@ on each deploy. Fly health-checks `/healthz`.
 
 1. Add the repository secret `FLY_ORG_API_TOKEN` (the galaxy-brain org token).
 2. GitHub environments already exist: `preview`, `staging`, `production`.
-   Staging and production only allow `master`. This repo's plan does not support
-   required-reviewer rules, so preview approval is the `preview` label (only users
-   with write access can add it).
+   `preview` and `production` require reviewer approval; staging deploys
+   automatically. Staging and production only allow `master`. Approve a pending
+   preview from the workflow run's **Review deployments** button.
 3. Set Fly secrets on each app:
 
    ```sh
