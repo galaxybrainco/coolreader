@@ -1,0 +1,88 @@
+name: PR Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    # The `preview` environment requires reviewer approval.
+    if: |
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_ORG_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Set app name
+        id: names
+        run: |
+          echo "app=coolreader-pr-${{ github.event.number }}" >> "$GITHUB_OUTPUT"
+          echo "url=https://coolreader-pr-${{ github.event.number }}.fly.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Create app
+        run: |
+          if flyctl apps create "${{ steps.names.outputs.app }}" --org galaxy-brain; then
+            exit 0
+          fi
+          if flyctl apps list --org galaxy-brain | grep -q "${{ steps.names.outputs.app }}"; then
+            echo "Preview app already exists"
+            exit 0
+          fi
+          exit 1
+
+      - name: Set preview secrets
+        run: |
+          flyctl secrets set \
+            --app "${{ steps.names.outputs.app }}" \
+            SECRET_KEY="$(openssl rand -hex 32)" \
+            DATABASE_URL="sqlite:////tmp/coolreader.db" \
+            ALLOWED_HOSTS=".fly.dev" \
+            CSRF_TRUSTED_ORIGINS="${{ steps.names.outputs.url }}" \
+            EMAIL_BACKEND="django.core.mail.backends.console.EmailBackend"
+
+      - name: Deploy
+        run: |
+          flyctl deploy \
+            --app "${{ steps.names.outputs.app }}" \
+            --config fly.preview.toml \
+            --strategy immediate \
+            --remote-only
+
+      - name: Comment PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const url = '${{ steps.names.outputs.url }}';
+            const sha = '${{ github.event.pull_request.head.sha }}';
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `Preview deployed: [${url}](${url}) (${sha.slice(0, 7)})`
+            });
+
+  destroy-preview:
+    if: |
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_ORG_API_TOKEN }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Destroy preview
+        run: |
+          flyctl apps destroy "coolreader-pr-${{ github.event.number }}" --yes 2>/dev/null || true

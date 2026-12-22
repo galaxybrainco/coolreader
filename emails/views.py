@@ -109,6 +109,11 @@ def receive(request):
     return HttpResponse()
 
 
+class HealthView(View):
+    def get(self, request):
+        return HttpResponse("ok", content_type="text/plain")
+
+
 class LoginView(TemplateView):
     template_name = "login.html"
 

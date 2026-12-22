@@ -21,9 +21,12 @@ class Command(BaseCommand):
         host = settings.BUNNY_STORAGE_HOST
 
         if not zone or not access_key:
-            raise CommandError(
-                "Set BUNNY_STORAGE_ZONE and BUNNY_STORAGE_API_KEY before syncing"
+            self.stdout.write(
+                self.style.WARNING(
+                    "Bunny Storage is not configured; skipping static sync"
+                )
             )
+            return
 
         static_root = Path(settings.STATIC_ROOT)
         if not static_root.exists():

@@ -21,6 +21,11 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
+
 DATABASES["default"] = dj_database_url.parse(required_env("DATABASE_URL"))  # noqa: F405
 
 STORAGES = {
