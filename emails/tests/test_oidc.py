@@ -1,104 +1,183 @@
 from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
 
 import pytest
+from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
-from social_core.exceptions import AuthPolicyError
+from social_core.backends.open_id_connect import OpenIdConnectAuth
+from social_core.pipeline.social_auth import associate_by_email
 
-from coolreader.social import grant_admin, is_admin, require_admin
+from coolreader.oidc import grant_admin
 
 pytestmark = pytest.mark.django_db
+
+DISCOVERY = {
+    "issuer": "https://auth.galaxybrain.co",
+    "authorization_endpoint": "https://auth.galaxybrain.co/authorize",
+    "token_endpoint": "https://auth.galaxybrain.co/token",
+    "userinfo_endpoint": "https://auth.galaxybrain.co/userinfo",
+    "jwks_uri": "https://auth.galaxybrain.co/jwks",
+}
 
 
 @pytest.fixture
 def oidc_settings(settings):
     settings.SOCIAL_AUTH_OIDC_KEY = "coolreader"
     settings.SOCIAL_AUTH_OIDC_SECRET = "secret"
-    settings.SOCIAL_AUTH_ADMIN_EMAILS = ["admin@example.com"]
-    settings.SOCIAL_AUTH_ADMIN_GROUPS = ["galaxybrain-admins"]
+    settings.SOCIAL_AUTH_OIDC_OIDC_ENDPOINT = "https://auth.galaxybrain.co"
+    settings.SOCIAL_AUTH_OIDC_AUTHORIZATION_URL = ""
+    settings.SOCIAL_AUTH_OIDC_ACCESS_TOKEN_URL = ""
+    settings.SOCIAL_AUTH_OIDC_USERINFO_URL = ""
+    settings.SOCIAL_AUTH_OIDC_JWKS_URI = ""
+    settings.OIDC_ADMIN_GROUPS = ["galaxybrain-admins"]
     return settings
 
 
-def test_admin_redirects_anonymous_users_to_oidc(client, oidc_settings):
-    response = client.get("/admin/")
+@pytest.fixture
+def oidc_discovery(monkeypatch):
+    monkeypatch.setattr(OpenIdConnectAuth, "oidc_config", lambda self: DISCOVERY)
+    return DISCOVERY
+
+
+class FakeBackend:
+    def __init__(self, groups):
+        self.groups = groups
+
+    def get_user_groups(self, response):
+        return self.groups
+
+
+def test_oidc_begin_get_redirects_to_provider(client, oidc_settings, oidc_discovery):
+    response = client.get("/login/oidc")
 
     assert response.status_code == 302
-    assert response.url.startswith("/social/login/oidc/")
-    assert "next=%2Fadmin%2F" in response.url
+    parsed = urlparse(response.url)
+    assert f"{parsed.scheme}://{parsed.netloc}{parsed.path}" == (
+        DISCOVERY["authorization_endpoint"]
+    )
+    query = parse_qs(parsed.query)
+    assert query["client_id"] == ["coolreader"]
+    assert query["response_type"] == ["code"]
+    assert {"openid", "email", "profile", "groups"}.issubset(
+        set(query["scope"][0].split())
+    )
+    assert query["code_challenge_method"] == ["S256"]
+    assert query["code_challenge"][0]
+    assert query["redirect_uri"][0].endswith("/complete/oidc")
+    assert query["state"][0]
+    assert query["nonce"][0]
 
 
-def test_admin_password_form_redirects_to_oidc(client, oidc_settings):
+def test_oidc_begin_post_redirects_to_provider(client, oidc_settings, oidc_discovery):
+    response = client.post("/login/oidc")
+
+    assert response.status_code == 302
+    parsed = urlparse(response.url)
+    assert f"{parsed.scheme}://{parsed.netloc}{parsed.path}" == (
+        DISCOVERY["authorization_endpoint"]
+    )
+    query = parse_qs(parsed.query)
+    assert query["redirect_uri"][0].endswith("/complete/oidc")
+
+
+def test_admin_login_redirects_to_oidc(client, oidc_settings):
     response = client.get("/admin/login/")
 
     assert response.status_code == 302
-    assert response.url.startswith("/social/login/oidc/")
+    assert response.url == "/login/oidc?next=%2Fadmin%2F"
 
 
-def test_admin_allows_staff_users(client, oidc_settings):
-    user = get_user_model().objects.create_user(
-        username="admin", password="pw", is_staff=True
-    )
-    client.force_login(user)
+def test_admin_login_preserves_safe_next(client, oidc_settings):
+    response = client.get("/admin/login/?next=/admin/emails/")
 
-    response = client.get("/admin/")
+    assert response.status_code == 302
+    query = parse_qs(urlparse(response.url).query)
+    assert query["next"] == ["/admin/emails/"]
+
+
+def test_admin_login_rejects_unsafe_next(client, oidc_settings):
+    response = client.get("/admin/login/?next=https://evil.example/")
+
+    assert response.status_code == 302
+    query = parse_qs(urlparse(response.url).query)
+    assert query["next"] == ["/admin/"]
+
+
+def test_admin_login_falls_back_when_oidc_is_not_configured(client, settings):
+    settings.SOCIAL_AUTH_OIDC_KEY = ""
+    settings.SOCIAL_AUTH_OIDC_SECRET = ""
+
+    response = client.get("/admin/login/")
 
     assert response.status_code == 200
 
 
-def test_admin_rejects_non_staff_users(client, oidc_settings):
-    user = get_user_model().objects.create_user(username="reader", password="pw")
-    client.force_login(user)
+def test_pipeline_associates_by_email_and_grants_admin():
+    pipeline = list(django_settings.SOCIAL_AUTH_PIPELINE)
 
-    response = client.get("/admin/")
-
-    assert response.status_code == 302
-    assert response.url.startswith("/social/login/oidc/")
-
-
-def test_admin_falls_back_when_oidc_is_not_configured(client, settings):
-    settings.SOCIAL_AUTH_OIDC_KEY = ""
-    settings.SOCIAL_AUTH_OIDC_SECRET = ""
-
-    response = client.get("/admin/")
-
-    assert response.status_code == 302
-    assert "/admin/login/" in response.url
-
-
-def test_is_admin_allows_configured_email(oidc_settings):
-    oidc_settings.SOCIAL_AUTH_ADMIN_EMAILS = ["Admin@Example.com"]
-
-    assert is_admin({"email": "admin@example.com"})
-    assert not is_admin({"email": "reader@example.com"})
-
-
-def test_is_admin_allows_configured_group(oidc_settings):
-    assert is_admin(
-        {"email": "reader@example.com", "groups": ["galaxybrain-admins"]}
+    assert "social_core.pipeline.social_auth.associate_by_email" in pipeline
+    assert "coolreader.oidc.grant_admin" in pipeline
+    assert pipeline.index("social_core.pipeline.social_auth.associate_by_email") > (
+        pipeline.index("social_core.pipeline.social_auth.social_user")
     )
-    assert is_admin(
-        {"email": "reader@example.com", "groups": "galaxybrain-admins other"}
+    assert pipeline.index("coolreader.oidc.grant_admin") > pipeline.index(
+        "social_core.pipeline.user.create_user"
     )
-    assert not is_admin({"email": "reader@example.com", "groups": ["other"]})
 
 
-def test_require_admin_rejects_unknown_users(oidc_settings):
-    oidc_settings.SOCIAL_AUTH_ADMIN_EMAILS = []
-    oidc_settings.SOCIAL_AUTH_ADMIN_GROUPS = []
-
-    with pytest.raises(AuthPolicyError):
-        require_admin(
-            backend=SimpleNamespace(name="oidc"),
-            details={"email": "reader@example.com"},
-            response={"email": "reader@example.com"},
-        )
-
-
-def test_grant_admin_promotes_and_removes_password(oidc_settings):
+def test_grant_admin_promotes_existing_user_in_admins_group(oidc_settings):
     user = get_user_model().objects.create_user(username="admin", password="pw")
 
-    grant_admin(backend=SimpleNamespace(name="oidc"), user=user)
+    grant_admin(backend=FakeBackend(["galaxybrain-admins"]), response={}, user=user)
 
     user.refresh_from_db()
     assert user.is_staff
     assert user.is_superuser
-    assert not user.has_usable_password()
+
+
+def test_grant_admin_leaves_non_admin_user_unchanged(oidc_settings):
+    user = get_user_model().objects.create_user(username="reader", password="pw")
+
+    grant_admin(backend=FakeBackend(["other"]), response={}, user=user)
+
+    user.refresh_from_db()
+    assert not user.is_staff
+    assert not user.is_superuser
+
+
+def test_grant_admin_promotes_fresh_user_in_admins_group(oidc_settings):
+    user = get_user_model().objects.create_user(username="fresh", password="pw")
+
+    grant_admin(backend=FakeBackend(["galaxybrain-admins"]), response={}, user=user)
+
+    user.refresh_from_db()
+    assert user.is_staff
+    assert user.is_superuser
+
+
+def test_grant_admin_uses_configured_admin_groups(oidc_settings):
+    oidc_settings.OIDC_ADMIN_GROUPS = ["staff"]
+    user = get_user_model().objects.create_user(username="staffer", password="pw")
+
+    grant_admin(backend=FakeBackend(["staff"]), response={}, user=user)
+
+    user.refresh_from_db()
+    assert user.is_staff
+    assert user.is_superuser
+
+
+def test_associate_by_email_links_existing_user():
+    existing = get_user_model().objects.create_user(
+        username="existing", email="person@example.com", password="pw"
+    )
+
+    class FakeStrategy:
+        storage = SimpleNamespace(
+            user=SimpleNamespace(get_users_by_email=lambda email: [existing])
+        )
+
+    backend = SimpleNamespace(strategy=FakeStrategy())
+
+    result = associate_by_email(backend, {"email": "person@example.com"})
+
+    assert result == {"user": existing, "is_new": False}

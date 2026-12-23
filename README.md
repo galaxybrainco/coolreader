@@ -70,21 +70,23 @@ All settings are environment-driven; see `.env.sample`. Notable variables:
 - `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DATABASE_URL`
 - `POSTMARK_WEBHOOK_USERNAME`, `POSTMARK_WEBHOOK_PASSWORD` — HTTP Basic credentials for `/incoming`
 - `BUNNY_STORAGE_ZONE`, `BUNNY_STORAGE_API_KEY`, `BUNNY_STORAGE_HOST`, `BUNNY_CDN_HOSTNAME`
-- `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ADMIN_EMAILS`, `OIDC_ADMIN_GROUPS` — Pocket ID admin access
+- `OIDC_ENDPOINT`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, optional `OIDC_AUTHORIZATION_URL`, `OIDC_TOKEN_URL`, `OIDC_USERINFO_URL`, `OIDC_JWKS_URL`, `OIDC_ADMIN_GROUPS` — staff OIDC login
 - `TWILIO_*` — optional SMS login
 - `SENTRY_DSN` — optional error reporting
 
-## Admin access
+## Staff login
 
-`/admin/` is protected by Pocket ID at `https://auth.galaxybrain.co`; Django's
-password login is disabled. Reader login stays on stagedoor.
+Staff sign in through Pocket ID at `https://auth.galaxybrain.co` via
+`/login/oidc` (completion URI `/complete/oidc`). `/admin/login/` redirects there
+when OIDC is configured and falls back to Django's local login for development
+when it is not. Reader login stays on stagedoor.
 
 Create a Pocket ID client for Cool Reader with redirect URIs:
 
-- `http://localhost:8000/social/complete/oidc/`
-- `https://coolreader-staging.fly.dev/social/complete/oidc/`
-- `https://coolreader.app/social/complete/oidc/`
-- `https://coolreader.fly.dev/social/complete/oidc/`
+- `http://localhost:8000/complete/oidc`
+- `https://coolreader-staging.fly.dev/complete/oidc`
+- `https://coolreader.app/complete/oidc`
+- `https://coolreader.fly.dev/complete/oidc`
 
 Request the `openid email profile groups` scopes. Then set these Fly secrets on
 each app:
@@ -93,13 +95,16 @@ each app:
 fly-org secrets set --app coolreader-staging \
   OIDC_CLIENT_ID=... \
   OIDC_CLIENT_SECRET=... \
-  OIDC_ADMIN_GROUPS=galaxybrain-admins
+  OIDC_ADMIN_GROUPS=admins
 ```
 
-Use `OIDC_ADMIN_EMAILS` (comma-separated) instead of or in addition to the group.
-Admins are promoted to staff/superuser on first OIDC login and get unusable
-passwords, so there are no app passwords to manage. If the OIDC client is not
-configured, admin falls back to Django's local login for development.
+`OIDC_ENDPOINT` defaults to `https://auth.galaxybrain.co`; the discovery
+endpoints can be overridden with `OIDC_AUTHORIZATION_URL`, `OIDC_TOKEN_URL`,
+`OIDC_USERINFO_URL`, and `OIDC_JWKS_URL`. Existing accounts are matched by email
+through social-app-django's `associate_by_email` pipeline step. Users whose
+OIDC `groups` claim intersects `OIDC_ADMIN_GROUPS` (comma-separated, default
+`admins`) are promoted to staff and superuser on login; other users log in
+normally.
 
 ## Postmark setup
 
