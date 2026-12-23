@@ -13,6 +13,7 @@ from emails.views import (
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("social/", include("social_django.urls", namespace="social")),
     path("auth/", include("stagedoor.urls", namespace="stagedoor")),
     path("email/<uuid:uuid>", EmailDetailView.as_view(), name="email-detail"),
     path("email/<uuid:uuid>/html", EmailHTMLView.as_view(), name="email-html"),

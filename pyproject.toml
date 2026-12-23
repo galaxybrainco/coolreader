@@ -10,6 +10,7 @@ dependencies = [
     "django-stagedoor==0.3.3",
     "gunicorn>=23.0",
     "nh3>=0.2.17",
+    "social-auth-app-django>=8.3.0",
     "psycopg[binary]>=3.2",
     "python-dotenv>=1.0",
     "requests>=2.32",
