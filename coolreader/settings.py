@@ -66,34 +66,45 @@ STAGEDOOR_SUPPORT_EMAIL = env("STAGEDOOR_SUPPORT_EMAIL", "hello@galaxybrain.co")
 STAGEDOOR_SITE_NAME = "Cool Reader"
 STAGEDOOR_ENABLE_EMAIL_OVERRIDE = env_bool("STAGEDOOR_ENABLE_EMAIL_OVERRIDE", True)
 
-# Pocket ID OIDC for Django admin
-OIDC_RP_CLIENT_ID = env("OIDC_CLIENT_ID", "")
-OIDC_RP_CLIENT_SECRET = env("OIDC_CLIENT_SECRET", "")
-OIDC_RP_SCOPES = "openid email profile groups"
-OIDC_RP_SIGN_ALGO = "RS256"
-OIDC_OP_AUTHORIZATION_ENDPOINT = env(
-    "OIDC_AUTHORIZATION_ENDPOINT", "https://auth.galaxybrain.co/authorize"
+# Pocket ID OIDC for Django admin (python-social-auth)
+SOCIAL_AUTH_OIDC_OIDC_ENDPOINT = env(
+    "OIDC_ENDPOINT", "https://auth.galaxybrain.co"
 )
-OIDC_OP_TOKEN_ENDPOINT = env(
-    "OIDC_TOKEN_ENDPOINT", "https://auth.galaxybrain.co/api/oidc/token"
-)
-OIDC_OP_USER_ENDPOINT = env(
-    "OIDC_USERINFO_ENDPOINT", "https://auth.galaxybrain.co/api/oidc/userinfo"
-)
-OIDC_OP_JWKS_ENDPOINT = env(
-    "OIDC_JWKS_ENDPOINT", "https://auth.galaxybrain.co/.well-known/jwks.json"
-)
-OIDC_CREATE_USER = True
-OIDC_STORE_ACCESS_TOKEN = False
-OIDC_STORE_ID_TOKEN = False
-OIDC_ADMIN_EMAILS = [
+SOCIAL_AUTH_OIDC_KEY = env("OIDC_CLIENT_ID", "")
+SOCIAL_AUTH_OIDC_SECRET = env("OIDC_CLIENT_SECRET", "")
+SOCIAL_AUTH_OIDC_SCOPE = ["openid", "email", "profile", "groups"]
+SOCIAL_AUTH_OIDC_USE_PKCE = True
+SOCIAL_AUTH_ADMIN_EMAILS = [
     email.strip().lower()
     for email in env("OIDC_ADMIN_EMAILS", "").split(",")
     if email.strip()
 ]
-OIDC_ADMIN_GROUPS = [
+SOCIAL_AUTH_ADMIN_GROUPS = [
     group.strip() for group in env("OIDC_ADMIN_GROUPS", "").split(",") if group.strip()
 ]
+SOCIAL_AUTH_URL_NAMESPACE = "social"
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = not DEBUG
+SOCIAL_AUTH_SANITIZE_REDIRECTS = True
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = "/admin/"
+SOCIAL_AUTH_NEW_USER_REDIRECT_URL = "/admin/"
+SOCIAL_AUTH_NEW_ASSOCIATION_REDIRECT_URL = "/admin/"
+SOCIAL_AUTH_DISCONNECT_REDIRECT_URL = "/login"
+SOCIAL_AUTH_LOGIN_ERROR_URL = "/login"
+SOCIAL_AUTH_PIPELINE = (
+    "social_core.pipeline.social_auth.social_details",
+    "social_core.pipeline.social_auth.social_names",
+    "social_core.pipeline.social_auth.social_uid",
+    "social_core.pipeline.social_auth.auth_allowed",
+    "coolreader.social.require_admin",
+    "social_core.pipeline.social_auth.social_user",
+    "social_core.pipeline.social_auth.associate_by_email",
+    "social_core.pipeline.user.get_username",
+    "social_core.pipeline.user.create_user",
+    "social_core.pipeline.social_auth.associate_user",
+    "social_core.pipeline.social_auth.load_extra_data",
+    "social_core.pipeline.user.user_details",
+    "coolreader.social.grant_admin",
+)
 
 LOGIN_URL = "/login"
 LOGIN_REDIRECT_URL = "/"
@@ -108,7 +119,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "whitenoise.runserver_nostatic",
-    "mozilla_django_oidc",
+    "social_django",
     "stagedoor",
     "emails",
 ]
@@ -123,10 +134,11 @@ MIDDLEWARE = [
     "coolreader.middleware.AdminOIDCMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "social_django.middleware.SocialAuthExceptionMiddleware",
 ]
 
 AUTHENTICATION_BACKENDS = (
-    "coolreader.oidc.CoolReaderOIDCBackend",
+    "social_core.backends.open_id_connect.OpenIdConnectAuth",
     "stagedoor.backends.EmailTokenBackend",
     "stagedoor.backends.SMSTokenBackend",
 )

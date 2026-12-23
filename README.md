@@ -81,9 +81,9 @@ password login is disabled. Reader login stays on stagedoor.
 
 Create a Pocket ID client for Cool Reader with redirect URIs:
 
-- `http://localhost:8000/oidc/callback/`
-- `https://coolreader-staging.fly.dev/oidc/callback/`
-- `https://coolreader.fly.dev/oidc/callback/`
+- `http://localhost:8000/social/complete/oidc/`
+- `https://coolreader-staging.fly.dev/social/complete/oidc/`
+- `https://coolreader.fly.dev/social/complete/oidc/`
 
 Request the `openid email profile groups` scopes. Then set these Fly secrets on
 each app:

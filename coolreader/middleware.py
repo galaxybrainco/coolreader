@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.shortcuts import redirect
+from django.urls import reverse
 
 
 class AdminOIDCMiddleware:
@@ -26,9 +27,11 @@ class AdminOIDCMiddleware:
 
     @staticmethod
     def _enabled():
-        return bool(settings.OIDC_RP_CLIENT_ID and settings.OIDC_RP_CLIENT_SECRET)
+        return bool(
+            settings.SOCIAL_AUTH_OIDC_KEY and settings.SOCIAL_AUTH_OIDC_SECRET
+        )
 
     @staticmethod
     def _to_oidc(request):
         query = urlencode({"next": request.get_full_path()})
-        return redirect(f"/oidc/authenticate/?{query}")
+        return redirect(f"{reverse('social:begin', args=['oidc'])}?{query}")
