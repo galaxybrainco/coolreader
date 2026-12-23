@@ -83,6 +83,7 @@ Create a Pocket ID client for Cool Reader with redirect URIs:
 
 - `http://localhost:8000/social/complete/oidc/`
 - `https://coolreader-staging.fly.dev/social/complete/oidc/`
+- `https://coolreader.app/social/complete/oidc/`
 - `https://coolreader.fly.dev/social/complete/oidc/`
 
 Request the `openid email profile groups` scopes. Then set these Fly secrets on
@@ -126,6 +127,10 @@ The image is built from `Dockerfile`. Staging and production keep SQLite on the
 `/data` volume; previews use ephemeral SQLite under `/tmp`, so preview data resets
 on each deploy. Fly health-checks `/healthz`.
 
+Production is served at `https://coolreader.app` and `https://www.coolreader.app`.
+The Bunny DNS zone for `coolreader.app` holds the Fly A/AAAA records, and Fly
+manages TLS certificates for both hostnames.
+
 ### One-time setup
 
 1. Add the repository secret `FLY_ORG_API_TOKEN` (the galaxy-brain org token).
@@ -151,7 +156,7 @@ on each deploy. Fly health-checks `/healthz`.
    `sync_static_to_bunny` on every deploy. If Bunny is not configured it is skipped.
 5. Point Postmark's inbound webhook at each environment:
    - staging: `https://coolreader-staging.fly.dev/incoming`
-   - production: `https://coolreader.fly.dev/incoming`
+   - production: `https://coolreader.app/incoming`
 
    Use the same Basic auth credentials as the Fly secrets.
 
