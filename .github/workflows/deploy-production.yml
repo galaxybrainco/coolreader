@@ -27,7 +27,7 @@ jobs:
           if ! flyctl volumes list --app coolreader | grep -q coolreader_data; then
             flyctl volumes create coolreader_data \
               --app coolreader \
-              --region ord \
+              --region iad \
               --size 1 \
               --yes
           fi
