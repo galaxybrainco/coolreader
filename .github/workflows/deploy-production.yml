@@ -2,17 +2,12 @@ name: Deploy Production
 
 on:
   workflow_dispatch:
-    inputs:
-      confirm:
-        description: Type "deploy" to deploy to production
-        required: true
 
 permissions:
   contents: read
 
 jobs:
   deploy:
-    if: github.event.inputs.confirm == 'deploy'
     runs-on: ubuntu-latest
     environment: production
     env:
