@@ -16,6 +16,7 @@ urlpatterns = [
     path("admin/login/", oidc.admin_login, name="admin_oidc_login"),
     path("admin/", admin.site.urls),
     path("login/oidc", oidc.oidc_begin),
+    path("login/oidc/", oidc.oidc_begin),
     path("", include("social_django.urls", namespace="social")),
     path("auth/", include("stagedoor.urls", namespace="stagedoor")),
     path("email/<uuid:uuid>", EmailDetailView.as_view(), name="email-detail"),
