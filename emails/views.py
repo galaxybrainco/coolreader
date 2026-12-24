@@ -8,6 +8,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
 from django.utils.html import escape
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
@@ -198,10 +199,12 @@ class EmailHTMLView(LoginRequiredMixin, DetailView):
         body = sanitize_email_html(email.html_content)
         if not body:
             body = f"<pre>{escape(email.text_content)}</pre>" if email.text_content else ""
-        response = HttpResponse(body, content_type="text/html; charset=utf-8")
+        html = render_to_string("emails/email_html.html", {"body": body})
+        response = HttpResponse(html, content_type="text/html; charset=utf-8")
         response["Content-Security-Policy"] = (
             "sandbox; default-src 'none'; img-src https: data:; "
             "style-src 'unsafe-inline'; font-src data:"
         )
+        response["X-Frame-Options"] = "SAMEORIGIN"
         response["X-Content-Type-Options"] = "nosniff"
         return response

@@ -127,7 +127,10 @@ def test_email_html_is_sanitized(client, user, address):
     assert "onerror" not in body
     assert "javascript:" not in body
     assert "<p>Hello</p>" in body
+    assert "<style>" in body
+    assert "max-width: 100%" in body
     assert "sandbox" in response["Content-Security-Policy"]
+    assert response["X-Frame-Options"] == "SAMEORIGIN"
 
 
 def test_other_users_message_is_not_accessible(client, user, other_user):
