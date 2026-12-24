@@ -47,8 +47,11 @@ class FakeBackend:
         return self.groups
 
 
-def test_oidc_begin_get_redirects_to_provider(client, oidc_settings, oidc_discovery):
-    response = client.get("/login/oidc")
+@pytest.mark.parametrize("path", ["/login/oidc", "/login/oidc/"])
+def test_oidc_begin_get_redirects_to_provider(
+    client, oidc_settings, oidc_discovery, path
+):
+    response = client.get(path)
 
     assert response.status_code == 302
     parsed = urlparse(response.url)
@@ -68,8 +71,11 @@ def test_oidc_begin_get_redirects_to_provider(client, oidc_settings, oidc_discov
     assert query["nonce"][0]
 
 
-def test_oidc_begin_post_redirects_to_provider(client, oidc_settings, oidc_discovery):
-    response = client.post("/login/oidc")
+@pytest.mark.parametrize("path", ["/login/oidc", "/login/oidc/"])
+def test_oidc_begin_post_redirects_to_provider(
+    client, oidc_settings, oidc_discovery, path
+):
+    response = client.post(path)
 
     assert response.status_code == 302
     parsed = urlparse(response.url)
